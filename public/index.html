@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Serverless MCP Connector</title>
+    <meta
+      name="description"
+      content="Stateless MCP Streamable HTTP connector deployed on Vercel with /api/mcp serverless route and Vercel Blob / Cloudflare R2 persistence."
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="header">
+        <div class="eyebrow">MCP Streamable HTTP · Stateless</div>
+        <h1>Serverless MCP Connector</h1>
+        <p class="subtitle">
+          Headless prompt-delivery endpoint for MCP clients. Routes prompts to the configured
+          downstream agent and persists execution logs and offloaded response artifacts in
+          Vercel Blob or Cloudflare R2.
+        </p>
+      </header>
+
+      <section class="panel" aria-labelledby="runtime-heading">
+        <div class="panel-head">
+          <h2 id="runtime-heading">Runtime Status</h2>
+          <span id="status-badge" class="badge badge-muted">Checking /api/health...</span>
+        </div>
+        <dl class="meta-grid" id="runtime-meta">
+          <div>
+            <dt>MCP Endpoint</dt>
+            <dd><code id="mcp-url">/api/mcp</code></dd>
+          </div>
+          <div>
+            <dt>Agent Provider</dt>
+            <dd id="meta-agent">—</dd>
+          </div>
+          <div>
+            <dt>Storage Backend</dt>
+            <dd id="meta-storage">—</dd>
+          </div>
+          <div>
+            <dt>Auth Mode</dt>
+            <dd id="meta-auth">—</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="panel" aria-labelledby="surface-heading">
+        <h2 id="surface-heading">Exposed MCP Surface</h2>
+        <div class="surface-columns">
+          <div>
+            <h3>Tools</h3>
+            <ul class="item-list">
+              <li>
+                <code>deliver_prompt</code>
+                <span>Send a prompt to the downstream agent and return its response</span>
+              </li>
+              <li>
+                <code>list_runs</code>
+                <span>List persisted execution logs in Blob/R2</span>
+              </li>
+              <li>
+                <code>get_run</code>
+                <span>Retrieve an execution log and offloaded artifact</span>
+              </li>
+              <li>
+                <code>delete_run</code>
+                <span>Delete a run log and its artifact</span>
+              </li>
+            </ul>
+          </div>
+          <div>
+            <h3>Resource Templates</h3>
+            <ul class="item-list">
+              <li>
+                <code>mcp://connector/runs/{runId}</code>
+                <span>JSON execution log (prompt, latency, usage)</span>
+              </li>
+              <li>
+                <code>mcp://connector/artifacts/{runId}</code>
+                <span>Offloaded Markdown response artifact</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="client-heading">
+        <div class="panel-head">
+          <h2 id="client-heading">Client Configuration</h2>
+          <button id="copy-config" type="button" class="copy-btn">Copy JSON</button>
+        </div>
+        <pre class="code-block"><code id="client-config-snippet"></code></pre>
+      </section>
+
+      <footer class="footer">
+        <a href="/api/health">/api/health</a>
+        <span>·</span>
+        <a href="/.well-known/mcp.json">/.well-known/mcp.json</a>
+      </footer>
+    </main>
+
+    <script>
+      (function () {
+        var mcpUrl = window.location.origin + '/api/mcp';
+        document.getElementById('mcp-url').textContent = mcpUrl;
+
+        var configJson = JSON.stringify(
+          {
+            mcpServers: {
+              'serverless-connector': {
+                type: 'http',
+                url: mcpUrl,
+                headers: {
+                  Authorization: 'Bearer ${MCP_API_KEY}',
+                },
+              },
+            },
+          },
+          null,
+          2
+        );
+        document.getElementById('client-config-snippet').textContent = configJson;
+
+        var copyBtn = document.getElementById('copy-config');
+        copyBtn.addEventListener('click', function () {
+          if (!navigator.clipboard) return;
+          navigator.clipboard.writeText(configJson).then(function () {
+            copyBtn.textContent = 'Copied';
+            setTimeout(function () {
+              copyBtn.textContent = 'Copy JSON';
+            }, 1500);
+          });
+        });
+
+        fetch('/api/health')
+          .then(function (res) {
+            return res.json();
+          })
+          .then(function (data) {
+            var badge = document.getElementById('status-badge');
+            var ok = data.status === 'ok';
+            badge.textContent = ok ? 'Operational' : 'Needs Configuration';
+            badge.className = 'badge ' + (ok ? 'badge-ok' : 'badge-warn');
+            document.getElementById('meta-agent').textContent =
+              data.agent.provider + ' (' + data.agent.model + ')';
+            document.getElementById('meta-storage').textContent =
+              data.storage.resolvedProvider + ' · prefix: ' + data.storage.prefix;
+            document.getElementById('meta-auth').textContent = data.auth.mode;
+          })
+          .catch(function () {
+            var badge = document.getElementById('status-badge');
+            badge.textContent = 'Unreachable';
+            badge.className = 'badge badge-warn';
+          });
+      })();
+    </script>
+  </body>
+</html>

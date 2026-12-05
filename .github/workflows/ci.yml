@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Test, Coverage & MCP Conformance (Node ${{ matrix.node-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [22, 24]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Verify zero runtime dependencies
+        run: |
+          node -e '
+            const pkg = JSON.parse(require("node:fs").readFileSync("package.json", "utf8"));
+            const deps = Object.keys(pkg.dependencies ?? {});
+            if (deps.length > 0) {
+              console.error("Expected zero runtime dependencies, found:", deps);
+              process.exit(1);
+            }
+            console.log("Verified: 0 runtime dependencies in package.json");
+          '
+
+      - name: Run unit, integration & conformance tests with coverage gate (>= 90% lines)
+        run: npm run test:coverage
+
+      - name: Run live HTTP MCP Streamable HTTP conformance verifier
+        run: npm run verify
+
+      - name: Install TypeScript devDependencies and run strict typecheck
+        run: |
+          npm install --no-audit --no-fund
+          npm run typecheck
+
+      - name: Publish job summary
+        if: always()
+        run: |
+          echo "### Serverless MCP Connector Verification (Node ${{ matrix.node-version }})" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Zero runtime dependencies verified" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Node native test suite + >=90% line coverage threshold enforced" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Live Streamable HTTP MCP conformance suite executed" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Strict TypeScript typecheck (\`tsc --noEmit\`) executed" >> "$GITHUB_STEP_SUMMARY"

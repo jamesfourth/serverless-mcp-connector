@@ -1,0 +1,20 @@
+{
+  "name": "serverless-mcp-connector",
+  "description": "Stateless MCP Streamable HTTP connector that delivers prompts to a downstream agent and persists execution logs and large response artifacts in Vercel Blob or Cloudflare R2.",
+  "protocol": "mcp-streamable-http",
+  "protocolVersion": "2025-03-26",
+  "stateless": true,
+  "endpoints": {
+    "mcp": "/api/mcp",
+    "health": "/api/health"
+  },
+  "auth": {
+    "type": "bearer",
+    "headers": ["Authorization", "x-api-key"]
+  },
+  "tools": ["deliver_prompt", "list_runs", "get_run", "delete_run"],
+  "resourceTemplates": [
+    "mcp://connector/runs/{runId}",
+    "mcp://connector/artifacts/{runId}"
+  ]
+}
