@@ -435,6 +435,61 @@ test('Vercel entrypoints api/mcp.ts and api/health.ts export compliant Web Stand
     const degradedJson = (await degraded.json()) as { status: string; auth: { mode: string } };
     assert.equal(degradedJson.status, 'degraded');
     assert.equal(degradedJson.auth.mode, 'unconfigured-closed');
+
+    // Health bearer-optional mode when both MCP_API_KEY and MCP_ALLOW_PUBLIC=true are set
+    const optionalBearer = await handleHealthRequest(new Request('https://example.com/api/health'), {
+      config: loadConfig({ MCP_API_KEY: 'secret', MCP_ALLOW_PUBLIC: 'true' }),
+    });
+    const optionalBearerJson = (await optionalBearer.json()) as {
+      status: string;
+      auth: { mode: string };
+    };
+    assert.equal(optionalBearerJson.status, 'ok');
+    assert.equal(optionalBearerJson.auth.mode, 'bearer-optional');
+
+    // Invalid config env surfaces HTTP 500 JSON-RPC internal error
+    const badConfigRes = await handleMcpRequest(
+      makePost({ jsonrpc: '2.0', id: 1, method: 'ping' }),
+      { env: { AGENT_PROVIDER: 'not-a-provider' } },
+    );
+    assert.equal(badConfigRes.status, 500);
+    assert.equal(((await badConfigRes.json()) as { error: { code: number } }).error.code, -32603);
+
+    // Adapter initialization failure (missing AGENT_API_KEY for openai) surfaces HTTP 500
+    const badAdapterRes = await handleMcpRequest(
+      makePost({ jsonrpc: '2.0', id: 2, method: 'ping' }),
+      { config: loadConfig({ MCP_ALLOW_PUBLIC: 'true', AGENT_PROVIDER: 'openai' }) },
+    );
+    assert.equal(badAdapterRes.status, 500);
+    assert.equal(((await badAdapterRes.json()) as { error: { code: number } }).error.code, -32603);
+
+    // Invalid params: missing tool name, malformed runId, missing resources/read uri
+    const publicConfig = loadConfig({ MCP_ALLOW_PUBLIC: 'true' });
+    const missingToolName = await handleMcpRequest(
+      makePost({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: {} }),
+      { config: publicConfig },
+    );
+    assert.equal(((await missingToolName.json()) as { error: { code: number } }).error.code, -32602);
+
+    const invalidRunId = await handleMcpRequest(
+      makePost({
+        jsonrpc: '2.0',
+        id: 4,
+        method: 'tools/call',
+        params: { name: 'get_run', arguments: { runId: '../invalid run!' } },
+      }),
+      { config: publicConfig },
+    );
+    assert.equal(((await invalidRunId.json()) as { error: { code: number } }).error.code, -32602);
+
+    const missingResourceUri = await handleMcpRequest(
+      makePost({ jsonrpc: '2.0', id: 5, method: 'resources/read', params: {} }),
+      { config: publicConfig },
+    );
+    assert.equal(
+      ((await missingResourceUri.json()) as { error: { code: number } }).error.code,
+      -32602,
+    );
   } finally {
     if (prevPublic === undefined) delete process.env.MCP_ALLOW_PUBLIC;
     else process.env.MCP_ALLOW_PUBLIC = prevPublic;

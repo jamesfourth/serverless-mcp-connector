@@ -51,7 +51,7 @@ test('authenticateRequest fails closed in production when MCP_API_KEY is unset a
   assert.equal(result.status, 503);
 });
 
-test('authenticateRequest allows public access in local dev when configured', () => {
+test('authenticateRequest allows public access in local dev and bearer-optional mode when configured', () => {
   const devConfig = loadConfig({
     MCP_ALLOW_PUBLIC: 'true',
   });
@@ -59,9 +59,23 @@ test('authenticateRequest allows public access in local dev when configured', ()
   const result = authenticateRequest(req, devConfig);
   assert.equal(result.authorized, true);
   assert.equal(result.mode, 'public');
+
+  const optionalBearerConfig = loadConfig({
+    MCP_API_KEY: 'optional-secret',
+    MCP_ALLOW_PUBLIC: 'true',
+  });
+  const unauthOptional = authenticateRequest(req, optionalBearerConfig);
+  assert.equal(unauthOptional.authorized, true);
+  assert.equal(unauthOptional.mode, 'public');
+
+  const fallbackBoolProd = loadConfig({
+    VERCEL_ENV: 'production',
+    MCP_ALLOW_PUBLIC: 'not-a-boolean',
+  });
+  assert.equal(fallbackBoolProd.auth.allowPublic, false);
 });
 
-test('buildCorsHeaders respects comma-separated allowlist', () => {
+test('buildCorsHeaders respects comma-separated allowlist and falls back to first allowed origin', () => {
   const config = loadConfig({
     MCP_CORS_ORIGIN: 'https://a.example.com, https://b.example.com',
   });
@@ -71,4 +85,10 @@ test('buildCorsHeaders respects comma-separated allowlist', () => {
   const headers = buildCorsHeaders(req, config);
   assert.equal(headers['Access-Control-Allow-Origin'], 'https://b.example.com');
   assert.match(headers['Access-Control-Allow-Headers'], /Authorization/);
+
+  const unlistedReq = new Request('https://api.example.com/api/mcp', {
+    headers: { origin: 'https://unlisted.example.com' },
+  });
+  const fallbackHeaders = buildCorsHeaders(unlistedReq, config);
+  assert.equal(fallbackHeaders['Access-Control-Allow-Origin'], 'https://a.example.com');
 });

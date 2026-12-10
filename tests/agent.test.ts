@@ -96,6 +96,43 @@ test('OpenAIAgentAdapter posts chat completion, supports part arrays, and surfac
   assert.equal(res.text, 'OpenAI reply');
   assert.deepEqual(res.usage, { inputTokens: 10, outputTokens: 5, totalTokens: 15 });
 
+  const arrayPartsOpenAI = new OpenAIAgentAdapter({
+    apiKey: 'sk-test',
+    fetchImpl: async () =>
+      new Response(
+        JSON.stringify({
+          model: 'gpt-4o-mini',
+          choices: [
+            {
+              finish_reason: 'stop',
+              message: {
+                content: [
+                  { type: 'text', text: 'Part one' },
+                  { type: 'text', text: 'Part two' },
+                ],
+              },
+            },
+          ],
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      ),
+  });
+  const partsRes = await arrayPartsOpenAI.deliver({ runId: 'run_oa_parts', prompt: 'Hello' });
+  assert.equal(partsRes.text, 'Part one\nPart two');
+
+  const emptyOpenAI = new OpenAIAgentAdapter({
+    apiKey: 'sk-test',
+    fetchImpl: async () =>
+      new Response(
+        JSON.stringify({ model: 'gpt-4o-mini', choices: [{ message: { content: '' } }] }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      ),
+  });
+  await assert.rejects(
+    () => emptyOpenAI.deliver({ runId: 'run_oa_empty', prompt: 'Hello' }),
+    /OpenAI agent returned an empty response/,
+  );
+
   const failingOpenAI = new OpenAIAgentAdapter({
     apiKey: 'sk-test',
     fetchImpl: async () => new Response('Rate limit exceeded', { status: 429 }),
@@ -136,6 +173,19 @@ test('AnthropicAgentAdapter posts Messages API request and handles upstream erro
   });
   assert.equal(res.text, 'Anthropic reply');
   assert.equal(res.usage?.totalTokens, 12);
+
+  const emptyAnthropic = new AnthropicAgentAdapter({
+    apiKey: 'sk-ant-test',
+    fetchImpl: async () =>
+      new Response(JSON.stringify({ content: [] }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      }),
+  });
+  await assert.rejects(
+    () => emptyAnthropic.deliver({ runId: 'run_an_empty', prompt: 'Hi' }),
+    /Anthropic agent returned an empty response/,
+  );
 
   const failingAnthropic = new AnthropicAgentAdapter({
     apiKey: 'sk-ant-test',
@@ -182,6 +232,19 @@ test('GeminiAgentAdapter posts generateContent request with systemInstruction an
   assert.equal(res.text, 'Gemini reply');
   assert.equal(res.usage?.totalTokens, 9);
 
+  const emptyGemini = new GeminiAgentAdapter({
+    apiKey: 'AIza-test',
+    fetchImpl: async () =>
+      new Response(JSON.stringify({ candidates: [] }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      }),
+  });
+  await assert.rejects(
+    () => emptyGemini.deliver({ runId: 'run_gem_empty', prompt: 'Hi' }),
+    /Gemini agent returned an empty response/,
+  );
+
   const failingGemini = new GeminiAgentAdapter({
     apiKey: 'AIza-test',
     fetchImpl: async () => new Response('Quota exceeded', { status: 429 }),
@@ -226,6 +289,32 @@ test('WebhookAgentAdapter handles JSON replies, plain-text replies, and upstream
   });
   const textRes = await textAdapter.deliver({ runId: 'run_wh_2', prompt: 'Hello' });
   assert.equal(textRes.text, 'Plain text agent reply');
+
+  const badJsonAdapter = new WebhookAgentAdapter({
+    webhookUrl: 'https://agent.internal/bad-json',
+    fetchImpl: async () =>
+      new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      }),
+  });
+  await assert.rejects(
+    () => badJsonAdapter.deliver({ runId: 'run_wh_badjson', prompt: 'Hello' }),
+    /must contain a non-empty string/,
+  );
+
+  const emptyTextAdapter = new WebhookAgentAdapter({
+    webhookUrl: 'https://agent.internal/empty-text',
+    fetchImpl: async () =>
+      new Response('', {
+        status: 200,
+        headers: { 'content-type': 'text/plain' },
+      }),
+  });
+  await assert.rejects(
+    () => emptyTextAdapter.deliver({ runId: 'run_wh_empty', prompt: 'Hello' }),
+    /Webhook agent returned an empty response body/,
+  );
 
   const errorAdapter = new WebhookAgentAdapter({
     webhookUrl: 'https://agent.internal/fail',

@@ -54,12 +54,18 @@ test('LocalStorageAdapter supports put/get/list/pagination/delete and blocks pat
   try {
     const storage = new LocalStorageAdapter({ dir: tempDir, prefix: 'connector' });
 
+    // Listing before any files exist hits ENOENT branch and returns empty
+    const initialList = await storage.list('runs/');
+    assert.deepEqual(initialList, { items: [], hasMore: false, cursor: undefined });
+
     const putMeta = await storage.putText('runs/run_1.json', JSON.stringify({ ok: true }));
     assert.equal(putMeta.key, 'runs/run_1.json');
     assert.ok(putMeta.size > 0);
 
     await storage.putText('runs/run_2.json', JSON.stringify({ ok: 2 }));
     await storage.putText('artifacts/run_1.md', '# Hello artifact');
+    const txtMeta = await storage.putText('notes/readme.txt', 'Plain note');
+    assert.equal(txtMeta.contentType, 'text/plain; charset=utf-8');
 
     const fetched = await storage.getText('runs/run_1.json');
     assert.ok(fetched);
@@ -79,7 +85,21 @@ test('LocalStorageAdapter supports put/get/list/pagination/delete and blocks pat
     assert.equal(await storage.getText('runs/run_1.json'), null);
     assert.equal(await storage.delete('runs/run_1.json'), false);
 
+    // Non-ENOENT filesystem errors propagate: reading/deleting a directory (EISDIR) and listing a file (ENOTDIR)
+    await assert.rejects(() => storage.getText('runs'));
+    await assert.rejects(() => storage.delete('runs'));
+    const fileAsDirStorage = new LocalStorageAdapter({
+      dir: path.join(tempDir, 'connector/notes/readme.txt'),
+    });
+    await assert.rejects(() => fileAsDirStorage.list(''));
+
+    // Key traversal and prefix escape guards
     await assert.rejects(() => storage.getText('../escape.txt'), /Invalid storage key/);
+    const escapingPrefix = new LocalStorageAdapter({ dir: tempDir, prefix: '../escape' });
+    await assert.rejects(
+      () => escapingPrefix.getText('file.txt'),
+      /Storage path escaped base directory/,
+    );
   } finally {
     await rm(tempDir, { recursive: true, force: true });
   }
@@ -148,6 +168,7 @@ test('R2StorageAdapter executes signed PUT, GET, LIST V2 XML, DELETE, and propag
 
     if (method === 'DELETE') {
       const key = parsed.pathname.replace(/^\/my-bucket\//, '');
+      if (!store.has(key)) return new Response('NotFound', { status: 404 });
       store.delete(key);
       return new Response(null, { status: 204 });
     }
@@ -165,16 +186,24 @@ test('R2StorageAdapter executes signed PUT, GET, LIST V2 XML, DELETE, and propag
   });
 
   await r2.putText('runs/run_r2.json', '{"r2":true}');
+  const mdMeta = await r2.putText('artifacts/doc.md', '# Doc');
+  assert.equal(mdMeta.contentType, 'text/markdown; charset=utf-8');
+  const txtMeta = await r2.putText('notes/info.txt', 'Note');
+  assert.equal(txtMeta.contentType, 'text/plain; charset=utf-8');
+
   const obj = await r2.getText('runs/run_r2.json');
   assert.ok(obj);
   assert.equal(obj.body, '{"r2":true}');
 
-  const listed = await r2.list('runs/');
+  const listed = await r2.list('runs/', { cursor: 'tok-1' });
   assert.equal(listed.items.length, 1);
   assert.equal(listed.items[0].key, 'runs/run_r2.json');
+  assert.ok(calls.some((call) => call.url.includes('continuation-token=tok-1')));
 
   assert.equal(await r2.delete('runs/run_r2.json'), true);
+  assert.equal(await r2.delete('runs/run_r2.json'), false);
   assert.equal(await r2.getText('runs/run_r2.json'), null);
+  await assert.rejects(() => r2.getText('../bad'), /Invalid storage key/);
   assert.ok(calls.every((call) => call.auth?.startsWith('AWS4-HMAC-SHA256 ')));
 
   const failingR2 = new R2StorageAdapter({
@@ -192,9 +221,11 @@ test('R2StorageAdapter executes signed PUT, GET, LIST V2 XML, DELETE, and propag
 
 test('VercelBlobStorageAdapter executes PUT, LIST, GET, DELETE, and propagates HTTP errors', async () => {
   const blobs = new Map<string, { url: string; pathname: string; body: string }>();
+  const seenUrls: string[] = [];
 
   const mockFetch: typeof fetch = async (input, init) => {
     const url = typeof input === 'string' ? input : input.toString();
+    seenUrls.push(url);
     const method = (init?.method ?? 'GET').toUpperCase();
     const headers = new Headers(init?.headers);
     assert.equal(headers.get('authorization'), 'Bearer blob-token-xyz');
@@ -253,17 +284,21 @@ test('VercelBlobStorageAdapter executes PUT, LIST, GET, DELETE, and propagates H
 
   const meta = await blobAdapter.putText('artifacts/run_b1.md', '# Blob artifact');
   assert.match(meta.url ?? '', /mcp-connector\/artifacts\/run_b1\.md/);
+  const txtMeta = await blobAdapter.putText('notes/info.txt', 'Plain');
+  assert.equal(txtMeta.contentType, 'text/plain; charset=utf-8');
 
   const got = await blobAdapter.getText('artifacts/run_b1.md');
   assert.equal(got?.body, '# Blob artifact');
 
-  const listed = await blobAdapter.list('artifacts/');
+  const listed = await blobAdapter.list('artifacts/', { cursor: 'blob-cur-1' });
   assert.equal(listed.items.length, 1);
   assert.equal(listed.items[0].key, 'artifacts/run_b1.md');
+  assert.ok(seenUrls.some((url) => url.includes('cursor=blob-cur-1')));
 
   assert.equal(await blobAdapter.delete('artifacts/run_b1.md'), true);
   assert.equal(await blobAdapter.delete('artifacts/run_b1.md'), false);
   assert.equal(await blobAdapter.getText('artifacts/run_b1.md'), null);
+  await assert.rejects(() => blobAdapter.getText('../escape'), /Invalid storage key/);
 
   const failingBlob = new VercelBlobStorageAdapter({
     token: 'blob-token-xyz',
@@ -271,4 +306,41 @@ test('VercelBlobStorageAdapter executes PUT, LIST, GET, DELETE, and propagates H
   });
   await assert.rejects(() => failingBlob.putText('runs/x.json', '{}'), /Vercel Blob PUT failed/);
   await assert.rejects(() => failingBlob.list('runs/'), /Vercel Blob LIST failed/);
+  await assert.rejects(() => failingBlob.getText('runs/x.json'), /Vercel Blob lookup failed/);
+
+  // Download 404 returns null; download 500 and delete 500 throw
+  let downloadStatus = 404;
+  const edgeBlob = new VercelBlobStorageAdapter({
+    token: 'blob-token-xyz',
+    prefix: 'mcp-connector',
+    fetchImpl: async (input, init) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      const method = (init?.method ?? 'GET').toUpperCase();
+      const parsed = new URL(url);
+      if (method === 'POST' && parsed.pathname === '/delete') {
+        return new Response('Internal error', { status: 500 });
+      }
+      if (parsed.origin === 'https://public.blob.vercel-storage.com') {
+        return new Response('error', { status: downloadStatus });
+      }
+      return new Response(
+        JSON.stringify({
+          blobs: [
+            {
+              url: 'https://public.blob.vercel-storage.com/mcp-connector/runs/x.json',
+              pathname: 'mcp-connector/runs/x.json',
+              size: 2,
+              uploadedAt: '2026-12-05T12:00:00.000Z',
+            },
+          ],
+          hasMore: false,
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      );
+    },
+  });
+  assert.equal(await edgeBlob.getText('runs/x.json'), null);
+  downloadStatus = 500;
+  await assert.rejects(() => edgeBlob.getText('runs/x.json'), /Vercel Blob download failed/);
+  await assert.rejects(() => edgeBlob.delete('runs/x.json'), /Vercel Blob DELETE failed/);
 });
