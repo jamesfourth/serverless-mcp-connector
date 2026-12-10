@@ -45,6 +45,11 @@
             <dd id="meta-auth">—</dd>
           </div>
         </dl>
+        <p id="config-warning" class="warn-note" hidden>
+          Authentication is not configured for production. In your deployment environment variables,
+          add <code>MCP_API_KEY</code> (a random secret you generate) and set
+          <code>MCP_ALLOW_PUBLIC</code> to <code>false</code> as separate variables, then redeploy.
+        </p>
       </section>
 
       <section class="panel" aria-labelledby="surface-heading">
@@ -72,7 +77,7 @@
             </ul>
           </div>
           <div>
-            <h3>Resource Templates</h3>
+            <h3>Resource Templates &amp; Prompts</h3>
             <ul class="item-list">
               <li>
                 <code>mcp://connector/runs/{runId}</code>
@@ -81,6 +86,10 @@
               <li>
                 <code>mcp://connector/artifacts/{runId}</code>
                 <span>Offloaded Markdown response artifact</span>
+              </li>
+              <li>
+                <code>agent_handoff</code>
+                <span>Prompt template formatting an objective, context, and output format</span>
               </li>
             </ul>
           </div>
@@ -92,6 +101,11 @@
           <h2 id="client-heading">Client Configuration</h2>
           <button id="copy-config" type="button" class="copy-btn">Copy JSON</button>
         </div>
+        <p class="helper-note">
+          Replace <code>YOUR_MCP_API_KEY</code> with the <code>MCP_API_KEY</code> secret configured
+          on this server (not your LLM provider's <code>AGENT_API_KEY</code>), and keep the
+          <code>Bearer </code> prefix.
+        </p>
         <pre class="code-block"><code id="client-config-snippet"></code></pre>
       </section>
 
@@ -114,7 +128,7 @@
                 type: 'http',
                 url: mcpUrl,
                 headers: {
-                  Authorization: 'Bearer ${MCP_API_KEY}',
+                  Authorization: 'Bearer YOUR_MCP_API_KEY',
                 },
               },
             },
@@ -149,6 +163,8 @@
             document.getElementById('meta-storage').textContent =
               data.storage.resolvedProvider + ' · prefix: ' + data.storage.prefix;
             document.getElementById('meta-auth').textContent = data.auth.mode;
+            document.getElementById('config-warning').hidden =
+              data.auth.mode !== 'unconfigured-closed';
           })
           .catch(function () {
             var badge = document.getElementById('status-badge');

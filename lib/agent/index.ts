@@ -18,7 +18,9 @@ export function createAgentAdapter(
 
     case 'openai': {
       if (!agent.apiKey) {
-        throw new Error('AGENT_PROVIDER=openai requires AGENT_API_KEY to be set.');
+        throw new Error(
+          'AGENT_PROVIDER=openai requires AGENT_API_KEY to be set as a separate environment variable (raw API key, without a "Bearer " prefix).',
+        );
       }
       return new OpenAIAgentAdapter({
         apiKey: agent.apiKey,
@@ -31,7 +33,9 @@ export function createAgentAdapter(
 
     case 'anthropic': {
       if (!agent.apiKey) {
-        throw new Error('AGENT_PROVIDER=anthropic requires AGENT_API_KEY to be set.');
+        throw new Error(
+          'AGENT_PROVIDER=anthropic requires AGENT_API_KEY to be set as a separate environment variable (raw API key, without a "Bearer " prefix).',
+        );
       }
       return new AnthropicAgentAdapter({
         apiKey: agent.apiKey,
@@ -44,7 +48,9 @@ export function createAgentAdapter(
 
     case 'gemini': {
       if (!agent.apiKey) {
-        throw new Error('AGENT_PROVIDER=gemini requires AGENT_API_KEY to be set.');
+        throw new Error(
+          'AGENT_PROVIDER=gemini requires AGENT_API_KEY to be set as a separate environment variable (raw API key, without a "Bearer " prefix).',
+        );
       }
       return new GeminiAgentAdapter({
         apiKey: agent.apiKey,
@@ -57,7 +63,9 @@ export function createAgentAdapter(
 
     case 'webhook': {
       if (!agent.webhookUrl) {
-        throw new Error('AGENT_PROVIDER=webhook requires AGENT_WEBHOOK_URL to be set.');
+        throw new Error(
+          'AGENT_PROVIDER=webhook requires AGENT_WEBHOOK_URL to be set as a separate environment variable.',
+        );
       }
       return new WebhookAgentAdapter({
         webhookUrl: agent.webhookUrl,

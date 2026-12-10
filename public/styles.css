@@ -206,6 +206,25 @@ code {
   background: var(--border);
 }
 
+.helper-note {
+  margin: 0 0 0.85rem;
+  font-size: 0.85rem;
+  color: var(--ink-muted);
+}
+
+.warn-note {
+  margin: 1rem 0 0;
+  padding: 0.7rem 0.85rem;
+  border-radius: 8px;
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+  font-size: 0.84rem;
+}
+
+.warn-note[hidden] {
+  display: none;
+}
+
 .footer {
   display: flex;
   align-items: center;

@@ -14,7 +14,7 @@ export function createStorageAdapter(
     case 'vercel-blob': {
       if (!storage.vercelBlob.token) {
         throw new Error(
-          'STORAGE_PROVIDER=vercel-blob requires BLOB_READ_WRITE_TOKEN to be set.',
+          'STORAGE_PROVIDER=vercel-blob requires BLOB_READ_WRITE_TOKEN to be set as a separate environment variable (added automatically when linking a Vercel Blob store).',
         );
       }
       return new VercelBlobStorageAdapter({
@@ -29,7 +29,7 @@ export function createStorageAdapter(
       const { endpoint, bucketName, accessKeyId, secretAccessKey, region } = storage.r2;
       if (!endpoint || !bucketName || !accessKeyId || !secretAccessKey) {
         throw new Error(
-          'STORAGE_PROVIDER=r2 requires R2_ENDPOINT (or R2_ACCOUNT_ID), R2_BUCKET_NAME, R2_ACCESS_KEY_ID, and R2_SECRET_ACCESS_KEY.',
+          'STORAGE_PROVIDER=r2 requires R2_ENDPOINT (or R2_ACCOUNT_ID), R2_BUCKET_NAME, R2_ACCESS_KEY_ID, and R2_SECRET_ACCESS_KEY to each be set as separate environment variables.',
         );
       }
       return new R2StorageAdapter({
