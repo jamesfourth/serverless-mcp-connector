@@ -113,7 +113,7 @@ Set `AGENT_PROVIDER` to one of the five provider names below, then add the separ
 | `AGENT_PROVIDER` | Optional | `mock` | One of: `mock`, `openai`, `anthropic`, `gemini`, `webhook` (case-insensitive). |
 | `AGENT_API_KEY` | Required for `openai`, `anthropic`, `gemini`; optional for `webhook` | *(unset)* | Raw API key from your provider (or optional Bearer secret sent to your webhook). |
 | `AGENT_WEBHOOK_URL` | Required when `AGENT_PROVIDER=webhook` | *(unset)* | Full HTTPS URL that accepts `POST` JSON prompt payloads (e.g. `https://agent.example.com/respond`). |
-| `AGENT_MODEL` | Optional | Provider default (`gpt-4o-mini`, `claude-3-5-sonnet-latest`, `gemini-2.5-flash`) | Model identifier to request from the selected provider. |
+| `AGENT_MODEL` | Recommended (optional) | Provider default (`gpt-4o-mini`, `claude-sonnet-5-5`, `gemini-3.5-flash-lite`) | Model identifier to request from the selected provider. Setting this explicitly is recommended so upstream provider model retirements don't unexpectedly break deployments. |
 | `AGENT_BASE_URL` | Optional | Provider default API origin | Custom API base URL for OpenAI-compatible services (OpenRouter, Groq, Ollama) or custom proxies. |
 | `AGENT_SYSTEM_PROMPT` | Optional | *(unset)* | Default system prompt used when a caller does not pass `systemPrompt`. |
 | `AGENT_TIMEOUT_MS` | Optional | `45000` | Upstream request timeout in milliseconds (positive integer). |
@@ -124,7 +124,7 @@ Set `AGENT_PROVIDER` to one of the five provider names below, then add the separ
 # Example A: Gemini
 AGENT_PROVIDER=gemini
 AGENT_API_KEY=AIza...
-AGENT_MODEL=gemini-2.5-flash
+AGENT_MODEL=gemini-3.5-flash-lite
 
 # Example B: OpenAI (or OpenAI-compatible provider)
 AGENT_PROVIDER=openai
@@ -135,7 +135,7 @@ AGENT_MODEL=gpt-4o-mini
 # Example C: Anthropic
 AGENT_PROVIDER=anthropic
 AGENT_API_KEY=sk-ant-...
-AGENT_MODEL=claude-3-5-sonnet-latest
+AGENT_MODEL=claude-sonnet-5-5
 
 # Example D: Custom Webhook
 AGENT_PROVIDER=webhook
@@ -175,7 +175,7 @@ AGENT_WEBHOOK_URL=https://your-agent.example.com/respond
    | `AGENT_PROVIDER` | `openai`, `anthropic`, `gemini`, or `webhook` | Pick the downstream backend you want to use. |
    | `AGENT_API_KEY` | *(raw key from your LLM provider)* | Required for `openai`, `anthropic`, and `gemini` (optional Bearer secret for `webhook`). Do not add `Bearer `. |
    | `AGENT_WEBHOOK_URL` | *(https://...)* | Add **only** if `AGENT_PROVIDER` is `webhook`. |
-   | `AGENT_MODEL` | *(optional model ID)* | Omit to use the provider default (`gpt-4o-mini`, `claude-3-5-sonnet-latest`, or `gemini-2.5-flash`). |
+   | `AGENT_MODEL` | *(e.g. `gemini-3.5-flash-lite`, `gpt-4o-mini`, or `claude-sonnet-5-5`)* | Recommended so provider model retirements don't break your deployment. Omit to use the built-in default for your provider. |
 
 3. **Configure Persistent Storage (choose one)**
    - **Option A — Vercel Blob (simplest):** In your Vercel project, go to **Storage → Create / Connect Store → Blob**. Vercel automatically adds the `BLOB_READ_WRITE_TOKEN` environment variable, and `STORAGE_PROVIDER=auto` selects Vercel Blob automatically.

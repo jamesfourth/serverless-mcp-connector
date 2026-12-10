@@ -155,7 +155,7 @@ test('AnthropicAgentAdapter posts Messages API request and handles upstream erro
       assert.equal(body.temperature, 0.1);
       return new Response(
         JSON.stringify({
-          model: 'claude-3-5-sonnet-latest',
+          model: 'claude-sonnet-5-5',
           stop_reason: 'end_turn',
           content: [{ type: 'text', text: 'Anthropic reply' }],
           usage: { input_tokens: 8, output_tokens: 4 },
@@ -200,9 +200,9 @@ test('AnthropicAgentAdapter posts Messages API request and handles upstream erro
 test('GeminiAgentAdapter posts generateContent request with systemInstruction and handles errors', async () => {
   const adapter = new GeminiAgentAdapter({
     apiKey: 'AIza-test',
-    model: 'gemini-2.5-flash',
+    model: 'gemini-3.5-flash-lite',
     fetchImpl: async (input, init) => {
-      assert.match(String(input), /models\/gemini-2\.5-flash:generateContent$/);
+      assert.match(String(input), /models\/gemini-3\.5-flash-lite:generateContent$/);
       const headers = new Headers(init?.headers);
       assert.equal(headers.get('x-goog-api-key'), 'AIza-test');
       const body = JSON.parse(String(init?.body));

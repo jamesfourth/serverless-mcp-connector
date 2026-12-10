@@ -32,7 +32,7 @@ export class GeminiAgentAdapter implements AgentAdapter {
 
   constructor(options: GeminiAgentOptions) {
     this.apiKey = options.apiKey;
-    this.defaultModel = options.model ?? 'gemini-2.5-flash';
+    this.defaultModel = options.model ?? 'gemini-3.5-flash-lite';
     this.baseUrl = (
       options.baseUrl ?? 'https://generativelanguage.googleapis.com/v1beta'
     ).replace(/\/+$/, '');

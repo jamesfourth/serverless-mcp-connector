@@ -28,7 +28,7 @@ export class AnthropicAgentAdapter implements AgentAdapter {
 
   constructor(options: AnthropicAgentOptions) {
     this.apiKey = options.apiKey;
-    this.defaultModel = options.model ?? 'claude-3-5-sonnet-latest';
+    this.defaultModel = options.model ?? 'claude-sonnet-5-5';
     this.baseUrl = (options.baseUrl ?? 'https://api.anthropic.com/v1').replace(/\/+$/, '');
     this.timeoutMs = options.timeoutMs ?? 45_000;
     this.fetchImpl = options.fetchImpl ?? fetch;
