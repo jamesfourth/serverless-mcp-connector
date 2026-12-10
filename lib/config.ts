@@ -133,7 +133,7 @@ export function loadConfig(
 
   return {
     serverName: trimOptional(env.MCP_SERVER_NAME) ?? 'serverless-mcp-connector',
-    serverVersion: '1.0.0',
+    serverVersion: '1.0.0', // x-release-please-version
     isProduction,
     auth: {
       apiKey,
