@@ -41,9 +41,13 @@ Vercel Static / Edge CDN (public/)
 
 Requires **Node.js 22+**. Node 22 executes TypeScript directly, so running tests, the verifier, and the dev server requires **no `npm install` and no build step**.
 
-### 1. Create a local env file and run checks
+### 1. Clone the repository, create a local env file, and run checks
+
+All `npm run ...` commands are scripts defined in this repository's [`package.json`](./package.json) and must be run from inside the cloned `serverless-mcp-connector` directory:
 
 ```bash
+git clone https://github.com/jamesfourth/serverless-mcp-connector.git
+cd serverless-mcp-connector
 cp .env.example .env.local
 npm run test:coverage
 npm run verify
@@ -184,13 +188,41 @@ AGENT_WEBHOOK_URL=https://your-agent.example.com/respond
    - **Redeploy** after adding or changing environment variables so the new values take effect.
 
 4. **Verify the live deployment**
-   Run the black-box verifier from your local terminal, replacing the two placeholders with your deployed Vercel URL and the `MCP_API_KEY` you created in step 2:
 
-   ```bash
-   MCP_TARGET_URL="https://your-deployment.vercel.app" \
-   MCP_API_KEY="paste-your-mcp-api-key-here" \
-   npm run verify
-   ```
+   - **Option A — Quick check without cloning the repository (browser + `curl`):**
+     1. Open `https://<your-deployment>.vercel.app/api/health` in your browser and confirm `"status"` is `"ok"`, `"auth.mode"` is `"bearer-required"`, and `"agent.provider"` / `"storage.resolvedProvider"` match what you configured.
+     2. Send a `ping` request to `/api/mcp` using the `MCP_API_KEY` from step 2:
+        ```bash
+        curl -X POST https://<your-deployment>.vercel.app/api/mcp \
+          -H "Content-Type: application/json" \
+          -H "Accept: application/json, text/event-stream" \
+          -H "Authorization: Bearer YOUR_MCP_API_KEY" \
+          -d '{"jsonrpc":"2.0","id":1,"method":"ping"}'
+        ```
+
+   - **Option B — Full 9-check automated verifier (requires a local clone of this repo + Node.js 22+):**
+     `npm run verify` is **not** a package on npm — it runs this repository's local script [`scripts/verify-mcp.ts`](./scripts/verify-mcp.ts) defined in [`package.json`](./package.json), so it must be executed from **inside the cloned `serverless-mcp-connector` directory**:
+
+     ```bash
+     git clone https://github.com/jamesfourth/serverless-mcp-connector.git
+     cd serverless-mcp-connector
+     ```
+
+     Then run it, replacing the two placeholders with your deployed Vercel URL and the `MCP_API_KEY` from step 2:
+
+     *macOS / Linux (bash or zsh):*
+     ```bash
+     MCP_TARGET_URL="https://your-deployment.vercel.app" \
+     MCP_API_KEY="paste-your-mcp-api-key-here" \
+     npm run verify
+     ```
+
+     *Windows (PowerShell):*
+     ```powershell
+     $env:MCP_TARGET_URL="https://your-deployment.vercel.app"
+     $env:MCP_API_KEY="paste-your-mcp-api-key-here"
+     npm run verify
+     ```
 
 5. **Connect your MCP client**
    Point your MCP client (Claude, Cursor, or another Streamable HTTP client) to `https://<your-deployment>.vercel.app/api/mcp`. Replace `YOUR_MCP_API_KEY` with the `MCP_API_KEY` secret from step 2 (not your LLM provider key), and keep the `Bearer ` prefix:
@@ -230,7 +262,9 @@ AGENT_WEBHOOK_URL=https://your-agent.example.com/respond
 
 ## Testing & Verification
 
-Every claim (zero runtime dependencies, MCP Streamable HTTP conformance, Bearer auth, AWS SigV4 signing, R2/Blob persistence, and artifact offloading) is verified automatically in [`.github/workflows/ci.yml`](./.github/workflows/ci.yml) on **Node 22 and Node 24** and can be reproduced locally:
+Every claim (zero runtime dependencies, MCP Streamable HTTP conformance, Bearer auth, AWS SigV4 signing, R2/Blob persistence, and artifact offloading) is verified automatically in [`.github/workflows/ci.yml`](./.github/workflows/ci.yml) on **Node 22 and Node 24**.
+
+All `npm run ...` commands below are local scripts defined in [`package.json`](./package.json) (not external npm packages) and must be run from **inside your local clone of `serverless-mcp-connector`** with **Node.js 22+**:
 
 ```bash
 # 1. Run all unit, integration, and MCP conformance tests (enforces >= 90% line coverage; no npm install needed)
@@ -239,7 +273,7 @@ npm run test:coverage
 # 2. Run the live HTTP black-box MCP conformance verifier against an ephemeral local server (no npm install needed)
 npm run verify
 
-# 3. Run the same black-box verifier against a live deployed Vercel URL
+# 3. Run the same black-box verifier against a live deployed Vercel URL (bash/zsh; see Deploy step 4 for PowerShell)
 MCP_TARGET_URL="https://your-deployment.vercel.app" MCP_API_KEY="your-mcp-api-key" npm run verify
 
 # 4. Run strict TypeScript typechecking (installs devDependencies: typescript + @types/node)
@@ -249,7 +283,7 @@ npm run typecheck
 
 | Verification Layer | Command | What It Validates |
 | :--- | :--- | :--- |
-| Unit & Conformance Suite | `npm run test:coverage` | 22 tests across auth/CORS, SigV4 + R2/Blob/Local storage, all 5 agent adapters, JSON-RPC error codes (`-32700` to `-32002`), batch requests, SSE framing, artifact offloading, and `>=90%` line coverage. |
+| Unit & Conformance Suite | `npm run test:coverage` | 22 tests across auth/CORS, SigV4 + R2/Blob/Local storage, all 5 agent adapters, JSON-RPC error codes (`-32700` to `-32002`), batch requests, SSE framing, artifact offloading, and `>=90%` line coverage (currently `100%`). |
 | Live HTTP Verifier | `npm run verify` | 9 end-to-end HTTP checks against `/api/health`, `/.well-known/mcp.json`, and `/api/mcp` (`401` enforcement, `405` on `GET`, `initialize`, `202` notification, `deliver_prompt`, `resources/read`, SSE framing, `delete_run`). |
 | CI Zero-Dep Gate | `.github/workflows/ci.yml` | Asserts `package.json` has `0` runtime `dependencies` and runs strict `tsc --noEmit`. |
 
