@@ -7,6 +7,8 @@
 [![Node.js](https://img.shields.io/badge/node-%3E%3D22-339933.svg)](./package.json)
 [![License: MIT](https://img.shields.io/badge/license-MIT-64748b.svg)](./LICENSE)
 
+[![Deploy with Vercel](https://vercel.com/button)][deploy-vercel-url]
+
 A zero-dependency, stateless **Model Context Protocol (MCP) Streamable HTTP** connector built for **Vercel**:
 
 - **Static / Edge layer (`public/`)** — Zero-build service status page (`index.html`) and machine-readable discovery manifest (`/.well-known/mcp.json`) served directly from Vercel's Edge CDN.
@@ -162,8 +164,10 @@ AGENT_WEBHOOK_URL=https://your-agent.example.com/respond
 
 ## Deploy to Vercel
 
+[![Deploy with Vercel](https://vercel.com/button)][deploy-vercel-url]
+
 1. **Import or deploy the repository**
-   Push this repository to GitHub and import it in the Vercel dashboard, or run `vercel` directly from the project root.
+   Click **Deploy with Vercel** above (which clones the repo and prompts for your initial environment variables), or import this repository in the Vercel dashboard / run `vercel` directly from the project root.
 
 2. **Add Environment Variables in Vercel**
    Open **Project Settings → Environment Variables** and add each row below as its **own separate variable** (one Key and one Value per row):
@@ -290,3 +294,5 @@ npm run typecheck
 ## License
 
 [MIT](./LICENSE)
+
+[deploy-vercel-url]: https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fjamesfourth%2Fserverless-mcp-connector&project-name=serverless-mcp-connector&repository-name=serverless-mcp-connector&demo-title=Serverless%20MCP%20Connector&demo-description=Zero-dependency%2C%20stateless%20Model%20Context%20Protocol%20%28MCP%29%20Streamable%20HTTP%20connector%20built%20for%20Vercel.&demo-url=https%3A%2F%2Fserverless-mcp-connector.vercel.app&env=MCP_API_KEY%2CMCP_ALLOW_PUBLIC%2CAGENT_PROVIDER%2CAGENT_API_KEY&envDefaults=%7B%22MCP_ALLOW_PUBLIC%22%3A%22false%22%7D&envDescription=MCP_API_KEY%20is%20a%20random%20secret%20you%20generate%20for%20%2Fapi%2Fmcp%20clients%3B%20AGENT_PROVIDER%20is%20openai%2C%20anthropic%2C%20gemini%2C%20webhook%2C%20or%20mock%3B%20AGENT_API_KEY%20is%20your%20raw%20LLM%20provider%20key.&envLink=https%3A%2F%2Fgithub.com%2Fjamesfourth%2Fserverless-mcp-connector%23configuration-environment-variables
