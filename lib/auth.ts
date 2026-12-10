@@ -1,5 +1,5 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
-import type { ConnectorConfig } from './config.ts';
+import type { ConnectorConfig } from './config.js';
 
 export interface AuthResult {
   authorized: boolean;

@@ -1,4 +1,4 @@
-import { handleMcpRequest } from '../lib/mcp/http.ts';
+import { handleMcpRequest } from '../lib/mcp/http.js';
 
 export async function POST(request: Request): Promise<Response> {
   return handleMcpRequest(request);

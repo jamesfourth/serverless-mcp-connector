@@ -8,10 +8,10 @@
     "node": ">=22.0.0"
   },
   "scripts": {
-    "dev": "node scripts/dev-server.ts",
-    "test": "node --test tests/*.test.ts",
-    "test:coverage": "node --test --experimental-test-coverage --test-coverage-lines=90 --test-coverage-exclude=\"tests/**\" --test-coverage-exclude=\"scripts/**\" tests/*.test.ts",
-    "verify": "node scripts/verify-mcp.ts",
+    "dev": "node --import ./scripts/register-ts-loader.mjs scripts/dev-server.ts",
+    "test": "node --import ./scripts/register-ts-loader.mjs --test tests/*.test.ts",
+    "test:coverage": "node --import ./scripts/register-ts-loader.mjs --test --experimental-test-coverage --test-coverage-lines=90 --test-coverage-exclude=\"tests/**\" --test-coverage-exclude=\"scripts/**\" tests/*.test.ts",
+    "verify": "node --import ./scripts/register-ts-loader.mjs scripts/verify-mcp.ts",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

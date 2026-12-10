@@ -2,8 +2,8 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import * as healthRoute from '../api/health.ts';
-import * as mcpRoute from '../api/mcp.ts';
+import * as healthRoute from '../api/health.js';
+import * as mcpRoute from '../api/mcp.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '..');

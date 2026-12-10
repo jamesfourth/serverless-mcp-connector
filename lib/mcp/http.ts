@@ -1,11 +1,11 @@
-import { createAgentAdapter } from '../agent/index.ts';
-import type { AgentAdapter } from '../agent/types.ts';
-import { authenticateRequest, buildCorsHeaders } from '../auth.ts';
-import { loadConfig, type ConnectorConfig } from '../config.ts';
-import { createStorageAdapter } from '../storage/index.ts';
-import type { StorageAdapter } from '../storage/types.ts';
-import { StatelessMcpServer } from './server.ts';
-import { DEFAULT_PROTOCOL_VERSION, JSON_RPC_ERROR, type JsonRpcResponse } from './types.ts';
+import { createAgentAdapter } from '../agent/index.js';
+import type { AgentAdapter } from '../agent/types.js';
+import { authenticateRequest, buildCorsHeaders } from '../auth.js';
+import { loadConfig, type ConnectorConfig } from '../config.js';
+import { createStorageAdapter } from '../storage/index.js';
+import type { StorageAdapter } from '../storage/types.js';
+import { StatelessMcpServer } from './server.js';
+import { DEFAULT_PROTOCOL_VERSION, JSON_RPC_ERROR, type JsonRpcResponse } from './types.js';
 
 export interface McpHttpHandlerOptions {
   config?: ConnectorConfig;
@@ -250,7 +250,23 @@ export async function handleHealthRequest(
   request: Request,
   options: { config?: ConnectorConfig; env?: Record<string, string | undefined> } = {},
 ): Promise<Response> {
-  const config = options.config ?? loadConfig(options.env);
+  let config: ConnectorConfig;
+  try {
+    config = options.config ?? loadConfig(options.env);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Invalid server configuration';
+    return new Response(
+      JSON.stringify({ status: 'error', error: message }, null, 2),
+      {
+        status: 500,
+        headers: {
+          'content-type': 'application/json; charset=utf-8',
+          'cache-control': 'no-store',
+        },
+      },
+    );
+  }
+
   const corsHeaders = buildCorsHeaders(request, config);
 
   if (request.method.toUpperCase() === 'OPTIONS') {

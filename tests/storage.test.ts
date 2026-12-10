@@ -3,12 +3,12 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { loadConfig } from '../lib/config.ts';
-import { createStorageAdapter } from '../lib/storage/index.ts';
-import { LocalStorageAdapter } from '../lib/storage/local.ts';
-import { R2StorageAdapter } from '../lib/storage/r2.ts';
-import { signAwsV4 } from '../lib/storage/sigv4.ts';
-import { VercelBlobStorageAdapter } from '../lib/storage/vercel-blob.ts';
+import { loadConfig } from '../lib/config.js';
+import { createStorageAdapter } from '../lib/storage/index.js';
+import { LocalStorageAdapter } from '../lib/storage/local.js';
+import { R2StorageAdapter } from '../lib/storage/r2.js';
+import { signAwsV4 } from '../lib/storage/sigv4.js';
+import { VercelBlobStorageAdapter } from '../lib/storage/vercel-blob.js';
 
 test('loadConfig and createStorageAdapter resolve vercel-blob -> r2 -> local and validate credentials', () => {
   const blobCfg = loadConfig({

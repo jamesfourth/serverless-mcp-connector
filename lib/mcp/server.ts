@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
-import type { AgentAdapter } from '../agent/types.ts';
-import type { ConnectorConfig } from '../config.ts';
-import type { ExecutionRecord, StorageAdapter } from '../storage/types.ts';
+import type { AgentAdapter } from '../agent/types.js';
+import type { ConnectorConfig } from '../config.js';
+import type { ExecutionRecord, StorageAdapter } from '../storage/types.js';
 import {
   DEFAULT_PROTOCOL_VERSION,
   JSON_RPC_ERROR,
@@ -16,7 +16,7 @@ import {
   type McpToolCallResult,
   type McpToolContent,
   type McpToolDefinition,
-} from './types.ts';
+} from './types.js';
 
 const RUN_URI_PREFIX = 'mcp://connector/runs/';
 const ARTIFACT_URI_PREFIX = 'mcp://connector/artifacts/';

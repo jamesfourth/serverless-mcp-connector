@@ -1,5 +1,5 @@
-import { encodeRfc3986, signAwsV4 } from './sigv4.ts';
-import type { StorageAdapter, StorageListResult, StoredObject, StoredObjectMeta } from './types.ts';
+import { encodeRfc3986, signAwsV4 } from './sigv4.js';
+import type { StorageAdapter, StorageListResult, StoredObject, StoredObjectMeta } from './types.js';
 
 export interface R2StorageOptions {
   endpoint: string;

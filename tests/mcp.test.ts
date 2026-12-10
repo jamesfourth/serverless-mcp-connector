@@ -4,9 +4,9 @@ import type { AddressInfo } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { loadConfig } from '../lib/config.ts';
-import { handleMcpRequest } from '../lib/mcp/http.ts';
-import { createLocalDevServer } from '../scripts/dev-server.ts';
+import { loadConfig } from '../lib/config.js';
+import { handleMcpRequest } from '../lib/mcp/http.js';
+import { createLocalDevServer } from '../scripts/dev-server.js';
 
 async function rpcCall(
   body: unknown,

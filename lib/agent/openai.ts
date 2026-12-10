@@ -1,4 +1,4 @@
-import type { AgentAdapter, AgentDeliveryRequest, AgentDeliveryResponse } from './types.ts';
+import type { AgentAdapter, AgentDeliveryRequest, AgentDeliveryResponse } from './types.js';
 
 export interface OpenAIAgentOptions {
   apiKey: string;

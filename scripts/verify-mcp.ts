@@ -3,7 +3,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import type { AddressInfo } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
-import { createLocalDevServer } from './dev-server.ts';
+import { createLocalDevServer } from './dev-server.js';
 
 interface CheckResult {
   name: string;

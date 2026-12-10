@@ -149,12 +149,40 @@
           });
         });
 
+        var warningEl = document.getElementById('config-warning');
+        var defaultAuthWarning = warningEl.innerHTML;
+
         fetch('/api/health')
           .then(function (res) {
-            return res.json();
+            return res.text().then(function (text) {
+              var parsed = null;
+              try {
+                parsed = JSON.parse(text);
+              } catch {
+                // Non-JSON response (e.g., platform 500/404 page)
+              }
+              return { ok: res.ok, status: res.status, data: parsed, text: text };
+            });
           })
-          .then(function (data) {
+          .then(function (result) {
             var badge = document.getElementById('status-badge');
+            var data = result.data;
+            if (!result.ok || !data || data.status === 'error' || !data.agent || !data.storage || !data.auth) {
+              badge.textContent = 'Error (HTTP ' + result.status + ')';
+              badge.className = 'badge badge-warn';
+              var detail =
+                (data && data.error) ||
+                (result.text ? result.text.trim().slice(0, 240) : 'Unexpected response from /api/health');
+              warningEl.textContent =
+                'Health endpoint /api/health failed (HTTP ' +
+                result.status +
+                '): ' +
+                detail +
+                ' — Check your deployment environment variables and Vercel Runtime Logs.';
+              warningEl.hidden = false;
+              return;
+            }
+
             var ok = data.status === 'ok';
             badge.textContent = ok ? 'Operational' : 'Needs Configuration';
             badge.className = 'badge ' + (ok ? 'badge-ok' : 'badge-warn');
@@ -163,13 +191,18 @@
             document.getElementById('meta-storage').textContent =
               data.storage.resolvedProvider + ' · prefix: ' + data.storage.prefix;
             document.getElementById('meta-auth').textContent = data.auth.mode;
-            document.getElementById('config-warning').hidden =
-              data.auth.mode !== 'unconfigured-closed';
+            warningEl.innerHTML = defaultAuthWarning;
+            warningEl.hidden = data.auth.mode !== 'unconfigured-closed';
           })
-          .catch(function () {
+          .catch(function (err) {
             var badge = document.getElementById('status-badge');
             badge.textContent = 'Unreachable';
             badge.className = 'badge badge-warn';
+            warningEl.textContent =
+              'Could not reach /api/health: ' +
+              (err && err.message ? err.message : 'network error') +
+              '.';
+            warningEl.hidden = false;
           });
       })();
     </script>

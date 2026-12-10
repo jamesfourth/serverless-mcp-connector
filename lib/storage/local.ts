@@ -1,6 +1,6 @@
 import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { StorageAdapter, StorageListResult, StoredObject, StoredObjectMeta } from './types.ts';
+import type { StorageAdapter, StorageListResult, StoredObject, StoredObjectMeta } from './types.js';
 
 function normalizeKey(prefix: string, key: string): string {
   const cleanKey = key.replace(/^\/+/, '').replace(/\/+$/, '');

@@ -1,4 +1,4 @@
-import type { StorageAdapter, StorageListResult, StoredObject, StoredObjectMeta } from './types.ts';
+import type { StorageAdapter, StorageListResult, StoredObject, StoredObjectMeta } from './types.js';
 
 export interface VercelBlobStorageOptions {
   token: string;

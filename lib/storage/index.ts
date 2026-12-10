@@ -1,8 +1,8 @@
-import type { ConnectorConfig } from '../config.ts';
-import { LocalStorageAdapter } from './local.ts';
-import { R2StorageAdapter } from './r2.ts';
-import { VercelBlobStorageAdapter } from './vercel-blob.ts';
-import type { StorageAdapter } from './types.ts';
+import type { ConnectorConfig } from '../config.js';
+import { LocalStorageAdapter } from './local.js';
+import { R2StorageAdapter } from './r2.js';
+import { VercelBlobStorageAdapter } from './vercel-blob.js';
+import type { StorageAdapter } from './types.js';
 
 export function createStorageAdapter(
   config: ConnectorConfig,
@@ -59,4 +59,4 @@ export type {
   StorageListResult,
   StoredObject,
   StoredObjectMeta,
-} from './types.ts';
+} from './types.js';

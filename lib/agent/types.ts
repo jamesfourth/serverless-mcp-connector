@@ -1,5 +1,5 @@
-import type { AgentProviderName } from '../config.ts';
-import type { ExecutionUsage } from '../storage/types.ts';
+import type { AgentProviderName } from '../config.js';
+import type { ExecutionUsage } from '../storage/types.js';
 
 export interface AgentDeliveryRequest {
   runId: string;

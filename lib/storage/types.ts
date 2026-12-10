@@ -1,4 +1,4 @@
-import type { ResolvedStorageProvider } from '../config.ts';
+import type { ResolvedStorageProvider } from '../config.js';
 
 export interface StoredObjectMeta {
   key: string;

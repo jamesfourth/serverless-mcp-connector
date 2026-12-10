@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { authenticateRequest, buildCorsHeaders, safeEqualSecret } from '../lib/auth.ts';
-import { loadConfig } from '../lib/config.ts';
+import { authenticateRequest, buildCorsHeaders, safeEqualSecret } from '../lib/auth.js';
+import { loadConfig } from '../lib/config.js';
 
 test('safeEqualSecret compares strings in constant time', () => {
   assert.equal(safeEqualSecret('super-secret-key', 'super-secret-key'), true);

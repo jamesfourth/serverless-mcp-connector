@@ -1,4 +1,4 @@
-import { handleHealthRequest } from '../lib/mcp/http.ts';
+import { handleHealthRequest } from '../lib/mcp/http.js';
 
 export async function GET(request: Request): Promise<Response> {
   return handleHealthRequest(request);

@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { AnthropicAgentAdapter } from '../lib/agent/anthropic.ts';
-import { GeminiAgentAdapter } from '../lib/agent/gemini.ts';
-import { createAgentAdapter } from '../lib/agent/index.ts';
-import { MockAgentAdapter } from '../lib/agent/mock.ts';
-import { OpenAIAgentAdapter } from '../lib/agent/openai.ts';
-import { WebhookAgentAdapter } from '../lib/agent/webhook.ts';
-import { loadConfig } from '../lib/config.ts';
+import { AnthropicAgentAdapter } from '../lib/agent/anthropic.js';
+import { GeminiAgentAdapter } from '../lib/agent/gemini.js';
+import { createAgentAdapter } from '../lib/agent/index.js';
+import { MockAgentAdapter } from '../lib/agent/mock.js';
+import { OpenAIAgentAdapter } from '../lib/agent/openai.js';
+import { WebhookAgentAdapter } from '../lib/agent/webhook.js';
+import { loadConfig } from '../lib/config.js';
 
 test('createAgentAdapter constructs every provider and validates required credentials', () => {
   assert.equal(createAgentAdapter(loadConfig({ AGENT_PROVIDER: 'mock' })).provider, 'mock');

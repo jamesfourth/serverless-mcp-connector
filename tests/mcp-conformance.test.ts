@@ -3,12 +3,12 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import * as healthRoute from '../api/health.ts';
-import * as mcpRoute from '../api/mcp.ts';
-import type { AgentAdapter } from '../lib/agent/types.ts';
-import { loadConfig } from '../lib/config.ts';
-import { handleHealthRequest, handleMcpRequest } from '../lib/mcp/http.ts';
-import type { StorageAdapter } from '../lib/storage/types.ts';
+import * as healthRoute from '../api/health.js';
+import * as mcpRoute from '../api/mcp.js';
+import type { AgentAdapter } from '../lib/agent/types.js';
+import { loadConfig } from '../lib/config.js';
+import { handleHealthRequest, handleMcpRequest } from '../lib/mcp/http.js';
+import type { StorageAdapter } from '../lib/storage/types.js';
 
 function makePost(
   body: unknown,
@@ -446,6 +446,15 @@ test('Vercel entrypoints api/mcp.ts and api/health.ts export compliant Web Stand
     };
     assert.equal(optionalBearerJson.status, 'ok');
     assert.equal(optionalBearerJson.auth.mode, 'bearer-optional');
+
+    // Health invalid config env returns structured HTTP 500 JSON instead of crashing
+    const badHealthRes = await handleHealthRequest(new Request('https://example.com/api/health'), {
+      env: { AGENT_PROVIDER: 'not-a-provider' },
+    });
+    assert.equal(badHealthRes.status, 500);
+    const badHealthJson = (await badHealthRes.json()) as { status: string; error: string };
+    assert.equal(badHealthJson.status, 'error');
+    assert.match(badHealthJson.error, /Unsupported AGENT_PROVIDER/);
 
     // Invalid config env surfaces HTTP 500 JSON-RPC internal error
     const badConfigRes = await handleMcpRequest(

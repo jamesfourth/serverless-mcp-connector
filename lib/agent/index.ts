@@ -1,10 +1,10 @@
-import type { ConnectorConfig } from '../config.ts';
-import { AnthropicAgentAdapter } from './anthropic.ts';
-import { GeminiAgentAdapter } from './gemini.ts';
-import { MockAgentAdapter } from './mock.ts';
-import { OpenAIAgentAdapter } from './openai.ts';
-import { WebhookAgentAdapter } from './webhook.ts';
-import type { AgentAdapter } from './types.ts';
+import type { ConnectorConfig } from '../config.js';
+import { AnthropicAgentAdapter } from './anthropic.js';
+import { GeminiAgentAdapter } from './gemini.js';
+import { MockAgentAdapter } from './mock.js';
+import { OpenAIAgentAdapter } from './openai.js';
+import { WebhookAgentAdapter } from './webhook.js';
+import type { AgentAdapter } from './types.js';
 
 export function createAgentAdapter(
   config: ConnectorConfig,
@@ -78,4 +78,4 @@ export function createAgentAdapter(
   }
 }
 
-export type { AgentAdapter, AgentDeliveryRequest, AgentDeliveryResponse } from './types.ts';
+export type { AgentAdapter, AgentDeliveryRequest, AgentDeliveryResponse } from './types.js';
